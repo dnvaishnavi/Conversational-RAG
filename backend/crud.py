@@ -1,6 +1,6 @@
 import uuid
 from db import get_connection
-
+from config import llm
 def create_chat(title="New Chat"):
     session_id = str(uuid.uuid4())
     conn = get_connection()
@@ -34,8 +34,42 @@ def get_chat(session_id):
     conn.close()
 
     return dict(chat) if chat else None
+def generate_chat_title(question: str):
+    prompt = f"""
+    Generate a concise title for a conversation based on the user's question.
 
+    Rules:
+    - Use 2 to 5 words.
+    - Capture the main topic.
+    User question: {question}
+    """
 
+    response = llm.invoke(prompt)
+    content = response.content
+
+    if isinstance(content, list):
+        title = " ".join(
+            block["text"]
+            for block in content
+            if isinstance(block, dict) and block.get("type") == "text"
+        )
+    else:
+        title = content
+
+    return title.strip().strip('"').strip("'")
+def update_chat_title(session_id,title):
+    conn = get_connection()
+    cursor = conn.cursor()
+    updated_title = cursor.execute("""
+            Update chat_sessions 
+            SET title=?,updated_at = CURRENT_TIMESTAMP
+            WHERE session_id = ?
+        """, (title,session_id,))
+    updated= cursor.rowcount>0
+    conn.commit()
+    conn.close()
+    return updated              
+    
 def delete_chat(session_id):
     conn = get_connection()
 
@@ -51,6 +85,7 @@ def delete_chat(session_id):
     conn.close()
 
     return deleted
+
 # MESSAGE OPERATIONS
 # -------------------------------
 

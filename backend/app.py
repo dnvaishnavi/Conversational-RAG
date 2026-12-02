@@ -14,6 +14,7 @@ from rag import (
     retrieve_chunks,
     generate_answer,
 )
+from config import embeddings, llm
 
 
 # Initialize SQLite when the FastAPI application starts.
@@ -212,6 +213,8 @@ def list_documents(session_id: str):
     return func.get_documents(session_id)
 
 
+
+
 @app.post("/chats/{session_id}/ask")
 def ask_question(session_id: str, request: AskRequest):
     if not func.get_chat(session_id):
@@ -222,13 +225,26 @@ def ask_question(session_id: str, request: AskRequest):
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty")
 
-    # Prevent retrieval against a chat that has no uploaded documents.
     documents = func.get_documents(session_id)
+
     if not documents:
         raise HTTPException(
             status_code=400,
             detail="Upload a document before asking a question.",
         )
+    chat=func.get_chat(session_id)
+    title = chat["title"]
+
+    if title == "New Chat":
+        try:
+            generated_title = func.generate_chat_title(question)
+
+            if generated_title:
+                func.update_chat_title(session_id, generated_title)
+                title = generated_title
+
+        except Exception as e:
+            print(f"Title generation failed: {e}")
 
     # Fetch previous messages before saving the current question.
     chat_history = func.get_chat_history(session_id, limit=6)
@@ -263,6 +279,7 @@ def ask_question(session_id: str, request: AskRequest):
             "standalone_question": standalone_question,
             "answer": answer,
             "sources": sources,
+            "title": title if chat["title"] == "New Chat" else chat["title"],
         }
 
     except Exception as e:

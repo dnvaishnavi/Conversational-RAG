@@ -1,6 +1,11 @@
 
 import { useState, useEffect, useCallback } from "react";
 
+import {
+  PanelLeftOpen,
+  PanelRightOpen,
+} from "lucide-react";
+
 import Sidebar from "./components/sidebar";
 import ChatWindow from "./components/ChatWindow";
 import ChatInput from "./components/ChatInput";
@@ -18,42 +23,35 @@ import {
 
 import "./App.css";
 
-// Extract arrays from different possible API response formats
 const extractList = (data, key) => {
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.[key])) return data[key];
   return [];
 };
 
-// Extract the session ID from a chat object
 const getSessionId = (chat) =>
   chat?.session_id ?? chat?.id ?? null;
 
 function App() {
-  // Application state
   const [chats, setChats] = useState([]);
   const [activeChatId, setActiveChatId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [documents, setDocuments] = useState([]);
 
-  // Loading states
+  const [showSidebar, setShowSidebar] = useState(true);
+  const [showDocuments, setShowDocuments] = useState(true);
+
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
-
-  // Error state
   const [error, setError] = useState("");
 
-  // --------------------------------
-  // 1. Load all chats
-  // --------------------------------
+  // 1. Load chats
 
   const loadChats = useCallback(async () => {
     try {
       const response = await getChats();
-
       const chatList = extractList(response.data, "chats");
       setChats(chatList);
-
       return chatList;
     } catch (err) {
       console.error("Error loading chats:", err);
@@ -62,15 +60,11 @@ function App() {
     }
   }, []);
 
-  // Load chats when application starts
   useEffect(() => {
     loadChats();
   }, [loadChats]);
 
-  // --------------------------------
   // 2. Load messages and documents
-  //    when a chat is selected
-  // --------------------------------
 
   useEffect(() => {
     if (!activeChatId) {
@@ -93,18 +87,13 @@ function App() {
 
         if (cancelled) return;
 
-        const messageList = extractList(
-          messageResponse.data,
-          "messages"
+        setMessages(
+          extractList(messageResponse.data, "messages")
         );
 
-        const documentList = extractList(
-          documentResponse.data,
-          "documents"
+        setDocuments(
+          extractList(documentResponse.data, "documents")
         );
-
-        setMessages(messageList);
-        setDocuments(documentList);
       } catch (err) {
         if (cancelled) return;
 
@@ -120,9 +109,7 @@ function App() {
     };
   }, [activeChatId]);
 
-  // --------------------------------
-  // 3. Create a new chat
-  // --------------------------------
+  // 3. Create chat
 
   const handleNewChat = async () => {
     try {
@@ -130,7 +117,6 @@ function App() {
 
       const response = await createChat();
       const newChat = response.data;
-
       const newSessionId = getSessionId(newChat);
 
       if (!newSessionId) {
@@ -151,18 +137,14 @@ function App() {
     }
   };
 
-  // --------------------------------
-  // 4. Select an existing chat
-  // --------------------------------
+  // 4. Select chat
 
   const handleSelectChat = (sessionId) => {
     setActiveChatId(sessionId);
     setError("");
   };
 
-  // --------------------------------
-  // 5. Delete a chat
-  // --------------------------------
+  // 5. Delete chat
 
   const handleDeleteChat = async (sessionId) => {
     const confirmed = window.confirm(
@@ -191,9 +173,7 @@ function App() {
     }
   };
 
-  // --------------------------------
-  // 6. Send a question to RAG
-  // --------------------------------
+  // 6. Send question
 
   const handleSendMessage = async (question) => {
     if (!activeChatId || loading) return;
@@ -202,7 +182,6 @@ function App() {
 
     setError("");
 
-    // Display user's message immediately
     const userMessage = {
       id: Date.now(),
       role: "user",
@@ -224,15 +203,14 @@ function App() {
 
       const data = response.data;
 
-      // Create assistant message from backend response
       const assistantMessage = {
         id: Date.now() + 1,
         role: "assistant",
-        content: data.answer ?? data.response ?? data.content ?? "",
+        content:
+          data.answer ?? data.response ?? data.content ?? "",
         sources: data.sources ?? [],
       };
 
-      // Avoid displaying an answer in a different chat
       if (currentSessionId === activeChatId) {
         setMessages((previousMessages) => [
           ...previousMessages,
@@ -250,9 +228,7 @@ function App() {
     }
   };
 
-  // --------------------------------
-  // 7. Upload a document
-  // --------------------------------
+  // 7. Upload document
 
   const handleUploadDocument = async (file) => {
     if (!activeChatId || uploading) return;
@@ -265,7 +241,6 @@ function App() {
     try {
       await uploadDocument(currentSessionId, file);
 
-      // Refresh document list after upload
       const response = await getDocuments(currentSessionId);
 
       const documentList = extractList(
@@ -286,66 +261,101 @@ function App() {
     }
   };
 
-  // --------------------------------
-  // 8. Main application UI
-  // --------------------------------
+  // 8. Main UI
 
   return (
     <div className="app-layout">
 
-      {/* Sidebar */}
-      <Sidebar
-        chats={chats}
-        activeChatId={activeChatId}
-        onSelectChat={handleSelectChat}
-        onNewChat={handleNewChat}
-        onDeleteChat={handleDeleteChat}
-      />
+      {/* LEFT SIDEBAR */}
 
-      {/* Main Content */}
+      {showSidebar && (
+        <Sidebar
+          chats={chats}
+          activeChatId={activeChatId}
+          onSelectChat={handleSelectChat}
+          onNewChat={handleNewChat}
+          onDeleteChat={handleDeleteChat}
+          onClose={() => setShowSidebar(false)}
+        />
+      )}
+
+      {/* MAIN CONTENT */}
+
       <main className="main-content">
 
-  <header className="main-header">
-    <h2>ContextChat Assistant</h2>
-    <p>Ask questions about your documents</p>
-  </header>
+        <header className="main-header">
+          <div className="header-title">
+            <h2>ContextChat Assistant</h2>
+            <p>Ask questions about your documents</p>
+          </div>
+        </header>
 
-  {error && (
-    <div className="error-message">
-      {error}
-      <button onClick={() => setError("")}>Dismiss</button>
-    </div>
-  )}
+        {error && (
+          <div className="error-message">
+            {error}
+            <button onClick={() => setError("")}>
+              Dismiss
+            </button>
+          </div>
+        )}
 
-  <div className="workspace">
+        <div className="workspace">
 
-    {/* Chat section */}
-    <div className="chat-section">
-      <ChatWindow
-        messages={messages}
-        loading={loading}
-      />
+          {/* REOPEN LEFT SIDEBAR */}
 
-      <ChatInput
-        onSendMessage={handleSendMessage}
-        onUploadDocument={handleUploadDocument}
-        loading={loading}
-        uploading={uploading}
-      />
-    </div>
+          {!showSidebar && (
+            <button
+              className="panel-toggle-btn reopen-left"
+              onClick={() => setShowSidebar(true)}
+              title="Open chat history"
+            >
+              <PanelLeftOpen size={19} />
+            </button>
+          )}
 
-    {/* Right document panel */}
-    <aside className="documents-section">
-      <DocumentPanel
-        documents={documents}
-        uploading={uploading}
-        onUploadDocument={handleUploadDocument}
-      />
-    </aside>
+          {/* CHAT SECTION */}
 
-  </div>
+          <div className="chat-section">
+            <ChatWindow
+              messages={messages}
+              loading={loading}
+            />
 
-</main>
+            <ChatInput
+              onSendMessage={handleSendMessage}
+              onUploadDocument={handleUploadDocument}
+              loading={loading}
+              uploading={uploading}
+            />
+          </div>
+
+          {/* RIGHT DOCUMENT PANEL */}
+
+          {showDocuments && (
+            <aside className="documents-section">
+              <DocumentPanel
+                documents={documents}
+                uploading={uploading}
+                onUploadDocument={handleUploadDocument}
+                onClose={() => setShowDocuments(false)}
+              />
+            </aside>
+          )}
+
+          {/* REOPEN RIGHT PANEL */}
+
+          {!showDocuments && (
+            <button
+              className="panel-toggle-btn reopen-right"
+              onClick={() => setShowDocuments(true)}
+              title="Open documents"
+            >
+              <PanelRightOpen size={19} />
+            </button>
+          )}
+
+        </div>
+      </main>
     </div>
   );
 }

@@ -1,5 +1,10 @@
 
-import { MessageSquare, Plus, Trash2, PanelLeftClose } from "lucide-react";
+import {
+  MessageSquare,
+  Plus,
+  Trash2,
+  PanelLeftClose,
+} from "lucide-react";
 
 function Sidebar({
   chats = [],
@@ -7,33 +12,32 @@ function Sidebar({
   onSelectChat,
   onNewChat,
   onDeleteChat,
+  onClose,
 }) {
   return (
     <aside className="sidebar">
-
-      {/* Application Header */}
       <div className="sidebar-header">
         <h2>ContextChat</h2>
-        <PanelLeftClose size={20} />
+
+        <button
+          className="panel-toggle-btn"
+          onClick={onClose}
+          title="Close chat history"
+        >
+          <PanelLeftClose size={18} />
+        </button>
       </div>
 
-      {/* New Chat Button */}
-      <button
-        className="new-chat-btn"
-        onClick={onNewChat}
-      >
+      <button className="new-chat-btn" onClick={onNewChat}>
         <Plus size={18} />
         <span>New Chat</span>
       </button>
 
-      {/* Chat History */}
       <div className="chat-history">
         <h4>Recent Conversations</h4>
 
         {chats.length === 0 ? (
-          <p className="empty-chats">
-            No conversations yet.
-          </p>
+          <p className="empty-chats">No conversations yet.</p>
         ) : (
           chats.map((chat) => {
             const chatId = chat.session_id ?? chat.id;
@@ -50,10 +54,7 @@ function Sidebar({
                   onClick={() => onSelectChat(chatId)}
                 >
                   <MessageSquare size={16} />
-
-                  <span>
-                    {chat.title || "New Conversation"}
-                  </span>
+                  <span>{chat.title || "New Chat"}</span>
                 </button>
 
                 <button
@@ -69,11 +70,9 @@ function Sidebar({
         )}
       </div>
 
-      {/* Sidebar Footer */}
       <div className="sidebar-footer">
         <p>Conversational RAG Assistant</p>
       </div>
-
     </aside>
   );
 }

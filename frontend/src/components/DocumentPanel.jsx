@@ -5,6 +5,7 @@ import {
   File,
   Trash2,
   UploadCloud,
+  PanelRightClose,
 } from "lucide-react";
 
 function DocumentPanel({
@@ -12,6 +13,7 @@ function DocumentPanel({
   onDeleteDocument,
   onUploadDocument,
   uploading = false,
+  onClose,
 }) {
   const fileInputRef = useRef(null);
 
@@ -37,21 +39,30 @@ function DocumentPanel({
 
   return (
     <div className="document-panel">
-
       <div className="document-panel-header">
         <div>
           <h3>Documents</h3>
           <p>{documents.length} uploaded</p>
         </div>
 
-        <button
-          className="document-upload-btn"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-        >
-          <UploadCloud size={17} />
-          {uploading ? "Uploading..." : "Upload"}
-        </button>
+        <div className="document-panel-actions">
+          <button
+            className="document-upload-btn"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+          >
+            <UploadCloud size={17} />
+            {uploading ? "Uploading..." : "Upload"}
+          </button>
+        
+          <button
+            className="panel-toggle-btn"
+            onClick={onClose}
+            title="Close documents"
+          >
+            <PanelRightClose size={18} />
+          </button>
+        </div>
 
         <input
           ref={fileInputRef}
@@ -63,7 +74,6 @@ function DocumentPanel({
       </div>
 
       <div className="document-list">
-
         {documents.length === 0 ? (
           <div className="empty-documents">
             <FileText size={32} />
@@ -76,10 +86,7 @@ function DocumentPanel({
               document.id ?? document.document_id;
 
             return (
-              <div
-                className="document-item"
-                key={documentId}
-              >
+              <div className="document-item" key={documentId}>
                 <div className="document-icon">
                   <File size={20} />
                 </div>
@@ -109,7 +116,6 @@ function DocumentPanel({
             );
           })
         )}
-
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
-
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Bot, User, FileText } from "lucide-react";
 
 function MessageBubble({ message }) {
@@ -27,8 +28,12 @@ function MessageBubble({ message }) {
           {isUser ? "You" : "Assistant"}
         </span>
 
-        <div className="message-text">
-          {content}
+                <div className="message-text">
+          {isUser ? (content) : (
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {content}
+            </ReactMarkdown>
+          )}
         </div>
 
         {/* Source Documents */}
